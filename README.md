@@ -14,7 +14,7 @@ No VLC do iPhone, abre **Explorar → Abrir transmissão em rede**. Se o leitor 
 
 ## Organizar
 
-Os grupos são Favoritos, Portugal, Futebol, Desporto, Cinema, Notícias, Música e Infantil. Para mudar um canal de grupo, edita o valor de `group-title` em `HugoTV.m3u`. Mantém juntas as duas linhas de cada entrada. A lista é pública. Nunca incluas credenciais ou ligações privadas.
+A lista principal começa pelos generalistas e pelas notícias. A seleção internacional original está em [Completa.m3u](Completa.m3u). Para mudar um canal de grupo, edita o valor de `group-title` em `HugoTV.m3u`. Mantém juntas as duas linhas de cada entrada. A lista é pública. Nunca incluas credenciais ou ligações privadas.
 
 ## Verificar
 
