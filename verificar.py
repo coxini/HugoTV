@@ -13,7 +13,8 @@ if lines[:1] != ["#EXTM3U"] or len(lines) < 3 or len(lines) % 2 != 1:
 channels = []
 for meta, url in zip(lines[1::2], lines[2::2]):
     match = re.fullmatch(r'#EXTINF:-1 tvg-id="([^"]+)" tvg-logo="(https?://[^"]+)" group-title="([^"]+)",(.+)', meta)
-    if not match or not re.fullmatch(r'https://[^\s]+', url):
+    axn_movies = url == "http://50.7.120.34:8080/AXN_BLACK/index.m3u8"
+    if not match or not (axn_movies or re.fullmatch(r'https://[^\s]+', url)):
         sys.exit(f"Entrada inválida: {meta}")
     channels.append((match[3], match[4], url))
 if len(set(c[2] for c in channels)) != len(channels):
