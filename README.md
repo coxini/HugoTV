@@ -24,4 +24,4 @@ Para validar o formato sem aceder à rede, usa `python3 verificar.py --local`. P
 
 ## Fontes
 
-Seleção de ligações e referências de logótipos dos diretórios públicos [IPTV-org](https://github.com/iptv-org/iptv) e [Samsung TV Plus Alemanha](https://github.com/amazeyourself/m3u/blob/main/samsungtvplus/de.m3u). As emissões são alojadas por terceiros. A disponibilidade varia conforme a região e os direitos de cada programa.
+Seleção de ligações e referências de logótipos dos diretórios públicos [M3UPT](https://github.com/LITUATUI/M3UPT), [IPTV-org](https://github.com/iptv-org/iptv) e [Samsung TV Plus Alemanha](https://github.com/amazeyourself/m3u/blob/main/samsungtvplus/de.m3u). As emissões são alojadas por terceiros. A disponibilidade varia conforme a região e os direitos de cada programa.
