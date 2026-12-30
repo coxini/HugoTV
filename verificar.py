@@ -1,28 +1,80 @@
-"""Verificação leve da lista HugoTV, sem dependências externas."""
-from concurrent.futures import ThreadPoolExecutor
+"""Valida a lista publicada e, com --gerar, combina duas listas locais."""
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import urlopen
-import os
+from urllib.parse import urlsplit
+from collections import Counter
+import ipaddress
 import re
 import sys
 
-lines = Path("HugoTV.m3u").read_text(encoding="utf-8-sig").splitlines()
-if lines[:1] != ["#EXTM3U"] or len(lines) < 3 or len(lines) % 2 != 1:
-    sys.exit("Cabeçalho ou número de linhas inválido.")
-channels = []
-for meta, url in zip(lines[1::2], lines[2::2]):
-    match = re.fullmatch(r'#EXTINF:-1 tvg-id="([^"]+)" tvg-logo="(https?://[^"]+)" group-title="([^"]+)",(.+)', meta)
-    axn_movies = url == "http://50.7.120.34:8080/AXN_BLACK/index.m3u8"
-    if not match or not (axn_movies or re.fullmatch(r'https://[^\s]+', url)):
-        sys.exit(f"Entrada inválida: {meta}")
-    channels.append((match[3], match[4], url))
-if len(set(c[2] for c in channels)) != len(channels):
-    sys.exit("Endereços repetidos.")
-print(f"{len(channels)} canais em {len(set(c[0] for c in channels))} grupos.")
-if "--local" in sys.argv:
+out = Path("HugoTV.m3u")
+canal = 'https://dy4isoelz3s0x.cloudfront.net/0_hd.m3u8'
+first = '#EXTINF:-1 tvg-id="Canal11.pt" tvg-logo="https://raw.githubusercontent.com/LITUATUI/M3UPT/main/logos/Canal11.pt.png" group-title="Favoritos",Canal 11 Internacional'
+
+def allowed(url):
+    u = urlsplit(url)
+    if u.scheme not in ('http','https') or not u.hostname or u.username is not None:
+        return False
+    try:
+        if not ipaddress.ip_address(u.hostname).is_global:
+            return False
+    except ValueError:
+        if '.' not in u.hostname or u.hostname.endswith(('.local','.internal')):
+            return False
+    return not re.search(r'(?i)(token|auth|password|username|signature|api_key|sessionid|pass|key)=|/live/[^/]+/[^/]+/\d+|^https?://[^/]+:\d+/[^/]+/[^/]+/\d+(?:\.\w+)?$',url)
+
+def entries(path):
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    if not lines[0].startswith('#EXTM3U'):
+        raise ValueError('Cabeçalho inválido')
+    meta = []
+    for line in map(str.strip,lines[1:]):
+        if line.startswith('#EXTINF:'):
+            if meta: raise ValueError('Falta URL')
+            meta = [line]
+        elif line.startswith(('#EXTVLCOPT:http-user-agent=', '#EXTVLCOPT:http-referrer=')):
+            meta.append(line)
+        elif line and not line.startswith('#'):
+            if not meta or not meta[0].startswith('#EXTINF:'): raise ValueError('Falta nome')
+            yield meta,line
+            meta = []
+    if meta: raise ValueError('Lista incompleta')
+
+if sys.argv[1:2] == ['--gerar']:
+    if len(sys.argv)!=4: sys.exit('Indica os dois ficheiros de origem.')
+    result = ['#EXTM3U',first,canal]
+    seen = {canal}
+    for path,group in zip(sys.argv[2:],['Português','Desporto internacional']):
+        stats = Counter()
+        for meta,url in entries(Path(path)):
+            if not allowed(url) or any(not allowed(x.split('=',1)[1]) for x in meta[1:] if 'http-referrer=' in x):
+                stats['excluídas']+=1
+                continue
+            if url in seen:
+                stats['repetidas']+=1
+                continue
+            seen.add(url)
+            meta[0]=re.sub('group-title="[^"]*"',f'group-title="{group}"',meta[0])
+            result.extend([*meta,url])
+            stats['incluídas']+=1
+        print(group,stats)
+        if not stats['incluídas']: sys.exit('Grupo vazio')
+    out.write_text('\n'.join(result)+'\n',encoding='utf-8')
+
+rows=list(entries(out))
+urls=[u for _,u in rows]
+if urls[0]!=canal or len(set(urls))!=len(rows) or not all(map(allowed,urls)):
+    sys.exit('Verifica as ligações')
+print(len(rows),Counter(re.search('group-title="([^"]+)"',m[0])[1] for m,u in rows))
+
+if len(sys.argv)>1:
     sys.exit(0)
 
+from concurrent.futures import ThreadPoolExecutor
+from urllib.error import HTTPError
+from urllib.request import urlopen
+import os
+
+channels=[(re.search('group-title="([^"]+)"',m[0])[1],m[0].split('",')[-1],u) for m,u in rows]
 def test(channel):
     group, name, url = channel
     try:
